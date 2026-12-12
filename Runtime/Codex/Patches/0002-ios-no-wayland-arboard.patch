@@ -1,28 +1,27 @@
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -366,3 +366,3 @@
+@@ -364,7 +364,7 @@
+ age = "0.12.1"
+ ansi-to-tui = "8.0.1"
  anyhow = "1"
 -arboard = { version = "3.7", features = ["wayland-data-control"] }
 +arboard = { version = "3.7" }
  arc-swap = "1.9.0"
+ assert_cmd = "2"
+ assert_matches = "1.5.0"
 diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
-index 47968b8..d916570 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -160,9 +160,10 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
- 
- [target.'cfg(target_os = "linux")'.dependencies]
- nix = { version = "0.31.3", features = ["socket"] }
+@@ -165,6 +165,7 @@
  wl-clipboard-rs = { workspace = true }
--# Keep the same executor features as the credential store, which also uses zbus.
-+# Linux keeps zbus and arboard's Wayland data-control backend target-scoped.
+ # Keep the same executor features as the credential store, which also uses zbus.
  zbus = "4.4.0"
 +arboard = { workspace = true, features = ["wayland-data-control"] }
  
- [target.'cfg(target_os = "windows")'.dependencies]
+ [target.'cfg(windows)'.dependencies]
  clipboard-win = "5.4.3"
-@@ -185,7 +186,8 @@ winsplit = "0.1"
+@@ -188,7 +189,8 @@
  
  # Clipboard support via `arboard` is not available on Android/Termux.
  # Only include it for non-Android targets so the crate builds on Android.
