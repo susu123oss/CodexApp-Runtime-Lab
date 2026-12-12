@@ -40,7 +40,7 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/s
 +        };
 +
 +        for entry in removed {
-+            unregister_network_approval_for_entry(&entry).await;
++            unregister_network_approval_for_entry(&entry);
 +            entry.process.terminate();
 +        }
 +    }
