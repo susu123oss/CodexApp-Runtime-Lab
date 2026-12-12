@@ -14,7 +14,7 @@ diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
 index 47968b8..d916570 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -160,8 +160,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
+@@ -160,10 +160,11 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
  
  [target.'cfg(target_os = "linux")'.dependencies]
  nix = { version = "0.31.3", features = ["socket"] }
@@ -26,7 +26,7 @@ index 47968b8..d916570 100644
  
  [target.'cfg(target_os = "windows")'.dependencies]
  clipboard-win = "5.4.3"
-@@ -185,9 +186,10 @@ winsplit = "0.1"
+@@ -185,7 +186,8 @@
  
  # Clipboard support via `arboard` is not available on Android/Termux.
  # Only include it for non-Android targets so the crate builds on Android.
