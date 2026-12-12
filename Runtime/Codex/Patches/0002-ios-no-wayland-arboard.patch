@@ -2,14 +2,9 @@ diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
 index 520b941..beac48e 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -364,6 +364,6 @@ age = "0.12.1"
- ansi-to-tui = "8.0.1"
- anyhow = "1"
+@@ -367 +367 @@
 -arboard = { version = "3.7", features = ["wayland-data-control"] }
 +arboard = { version = "3.7" }
- arc-swap = "1.9.0"
- assert_cmd = "2"
- assert_matches = "1.5.0"
 diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
 index 47968b8..d916570 100644
 --- a/codex-rs/tui/Cargo.toml

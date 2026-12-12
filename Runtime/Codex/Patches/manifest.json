@@ -31,7 +31,7 @@
     {
       "order": 2,
       "file": "0002-ios-no-wayland-arboard.patch",
-      "sha256": "5e49c76276f31a4dfba16823b0b9e444bf5f0c2da67ccc07bb503bacde732aec",
+      "sha256": "3ca6e62276d65eab6ceda5138feac336f5dddede0fc4ef7595f21386ec288a1c",
       "title": "Keep Wayland clipboard backend Linux-only",
       "purpose": "Prevent arboard's Wayland data-control backend from being selected while cross-compiling Codex for iOS.",
       "source_files": [
