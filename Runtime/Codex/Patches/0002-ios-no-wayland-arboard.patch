@@ -2,12 +2,11 @@ diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
 index 520b941..beac48e 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -333,7 +333,7 @@ core_test_support = { path = "core/tests/common" }
- age = "0.12.1"
+@@ -364,7 +364,7 @@ age = "0.12.1"
  ansi-to-tui = "8.0.1"
  anyhow = "1"
--arboard = { version = "3", features = ["wayland-data-control"] }
-+arboard = { version = "3" }
+-arboard = { version = "3.7", features = ["wayland-data-control"] }
++arboard = { version = "3.7" }
  arc-swap = "1.9.0"
  assert_cmd = "2"
  assert_matches = "1.5.0"
@@ -15,25 +14,24 @@ diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
 index 47968b8..d916570 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -145,8 +145,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std"
- objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
+@@ -160,8 +160,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
  
  [target.'cfg(target_os = "linux")'.dependencies]
+ nix = { version = "0.31.3", features = ["socket"] }
+ wl-clipboard-rs = { workspace = true }
 -# Keep the same executor features as the credential store, which also uses zbus.
 +# Linux keeps zbus and arboard's Wayland data-control backend target-scoped.
  zbus = "4.4.0"
 +arboard = { workspace = true, features = ["wayland-data-control"] }
  
- [target.'cfg(windows)'.dependencies]
- which = { workspace = true }
-@@ -166,8 +167,9 @@ windows-sys = { workspace = true, features = [
- winsplit = "0.1"
+ [target.'cfg(target_os = "windows")'.dependencies]
+ clipboard-win = "5.4.3"
+@@ -185,9 +186,10 @@ winsplit = "0.1"
  
  # Clipboard support via `arboard` is not available on Android/Termux.
--# Only include it for non-Android targets so the crate builds on Android.
+ # Only include it for non-Android targets so the crate builds on Android.
 -[target.'cfg(not(target_os = "android"))'.dependencies]
-+# Only include it for non-Android targets so the crate builds on Android. The
-+# Wayland data-control backend is Linux-only and does not compile for iOS.
++# The Wayland data-control backend is Linux-only and does not compile for iOS.
 +[target.'cfg(not(any(target_os = "android", target_os = "linux")))'.dependencies]
  arboard = { workspace = true }
  
