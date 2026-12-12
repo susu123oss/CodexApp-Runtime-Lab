@@ -1,5 +1,4 @@
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index 520b941..beac48e 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
 @@ -367,2 +367,2 @@
