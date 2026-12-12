@@ -1,7 +1,9 @@
 diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 --- a/codex-rs/utils/pty/src/pty.rs
 +++ b/codex-rs/utils/pty/src/pty.rs
-@@ -144,0 +145,13 @@
+@@ -142,10 +142,23 @@
+         anyhow::bail!("missing program for PTY spawn");
+     }
 +    #[cfg(target_os = "ios")]
 +    let pipe_arg0 = arg0
 +        .as_ref()
@@ -15,10 +17,19 @@ diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 +            && std::env::var_os("CA_RUNTIME_INSTALL_CHANNEL").as_deref()
 +                == Some(OsStr::new("deb"));
 +
-@@ -149 +162 @@
+     // portable-pty silently substitutes HOME when cwd is missing. Let the OS
+     // enter the requested directory as part of spawning the child.
+     #[cfg(unix)]
+     {
 -        spawn_process_unix(
 +        let result = spawn_process_unix(
-@@ -158 +171,19 @@
+             program,
+             args,
+             cwd,
+@@ -155,7 +168,25 @@
+             size,
+             inherited_fds,
+         )
 -        .await
 +        .await;
 +        #[cfg(target_os = "ios")]
@@ -39,3 +50,6 @@ diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 +            .await;
 +        }
 +        result
+     }
+     #[cfg(not(unix))]
+     {

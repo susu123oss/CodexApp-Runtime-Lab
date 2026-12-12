@@ -165,7 +165,7 @@
     {
       "order": 10,
       "file": "0010-ios-pty-eperm-pipe-fallback.patch",
-      "sha256": "0435d03b2e3e62dc2d257609f566ad68b485aa3ce77a85bf6774d59ffa55a9dc",
+      "sha256": "29992217d5675a094caa142ed2e62837eccb656c3a8f6644fe9d1feab6a32c8f",
       "title": "Fallback denied iOS RootHide PTY launches to pipes",
       "purpose": "Keep tty-requested unified exec usable when iOS 18 RootHide/DEB rejects openpty with EPERM, without globally disabling PTY support.",
       "source_files": [
