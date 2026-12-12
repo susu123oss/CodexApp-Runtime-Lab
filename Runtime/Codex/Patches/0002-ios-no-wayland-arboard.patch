@@ -2,7 +2,7 @@ diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
 index 520b941..beac48e 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -364,7 +364,7 @@ age = "0.12.1"
+@@ -364,6 +364,6 @@ age = "0.12.1"
  ansi-to-tui = "8.0.1"
  anyhow = "1"
 -arboard = { version = "3.7", features = ["wayland-data-control"] }
@@ -14,7 +14,7 @@ diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
 index 47968b8..d916570 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -160,10 +160,11 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
+@@ -160,9 +160,10 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDateFormatter", "NSEnumerator", "NSFormatter", "NSLocale", "NSString"] }
  
  [target.'cfg(target_os = "linux")'.dependencies]
  nix = { version = "0.31.3", features = ["socket"] }
@@ -26,7 +26,7 @@ index 47968b8..d916570 100644
  
  [target.'cfg(target_os = "windows")'.dependencies]
  clipboard-win = "5.4.3"
-@@ -185,7 +186,8 @@
+@@ -185,7 +186,8 @@ winsplit = "0.1"
  
  # Clipboard support via `arboard` is not available on Android/Termux.
  # Only include it for non-Android targets so the crate builds on Android.
