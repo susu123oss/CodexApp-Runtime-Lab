@@ -1,55 +1,44 @@
 diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 --- a/codex-rs/utils/pty/src/pty.rs
 +++ b/codex-rs/utils/pty/src/pty.rs
-@@ -142,10 +142,23 @@
-         anyhow::bail!("missing program for PTY spawn");
-     }
-+    #[cfg(target_os = "ios")]
-+    let pipe_arg0 = arg0
-+        .as_ref()
-+        .filter(|value| OsStr::new(value.as_str()) != program)
-+        .cloned();
-+    #[cfg(target_os = "ios")]
-+    let roothide_deb_forkless =
-+        std::env::var_os("CODEXAPP_SPAWN_EXTERNAL").as_deref() == Some(OsStr::new("1"))
-+            && std::env::var_os("CA_RUNTIME_ROOT_MODE").as_deref()
-+                == Some(OsStr::new("roothide"))
-+            && std::env::var_os("CA_RUNTIME_INSTALL_CHANNEL").as_deref()
-+                == Some(OsStr::new("deb"));
-+
-     // portable-pty silently substitutes HOME when cwd is missing. Let the OS
-     // enter the requested directory as part of spawning the child.
+@@ -147,5 +147,5 @@
      #[cfg(unix)]
      {
 -        spawn_process_unix(
 +        let result = spawn_process_unix(
              program,
              args,
-             cwd,
-@@ -155,7 +168,25 @@
-             size,
+@@ -156,5 +156,32 @@
              inherited_fds,
          )
 -        .await
 +        .await;
 +        #[cfg(target_os = "ios")]
 +        if let Err(error) = &result
-+            && roothide_deb_forkless
-+            && error.to_string().to_ascii_lowercase().contains("failed to openpty:")
-+            && (error.to_string().to_ascii_lowercase().contains("operation not permitted")
-+                || error.to_string().to_ascii_lowercase().contains("permission denied"))
++            && std::env::var_os("CODEXAPP_SPAWN_EXTERNAL").as_deref() == Some(OsStr::new("1"))
++            && std::env::var_os("CA_RUNTIME_ROOT_MODE").as_deref() == Some(OsStr::new("roothide"))
++            && std::env::var_os("CA_RUNTIME_INSTALL_CHANNEL").as_deref() == Some(OsStr::new("deb"))
 +        {
-+            return crate::pipe::spawn_process(
-+                program,
-+                args,
-+                cwd,
-+                env,
-+                &pipe_arg0,
-+                inherited_fds.as_slice(),
-+            )
-+            .await;
++            let message = error.to_string().to_ascii_lowercase();
++            if message.contains("failed to openpty:")
++                && (message.contains("operation not permitted")
++                    || message.contains("permission denied"))
++            {
++                let pipe_arg0 = arg0
++                    .as_ref()
++                    .filter(|value| OsStr::new(value.as_str()) != program)
++                    .cloned();
++                return crate::pipe::spawn_process(
++                    program,
++                    args,
++                    cwd,
++                    env,
++                    &pipe_arg0,
++                    inherited_fds.as_slice(),
++                )
++                .await;
++            }
 +        }
 +        result
      }
      #[cfg(not(unix))]
-     {

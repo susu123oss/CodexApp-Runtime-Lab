@@ -165,7 +165,7 @@
     {
       "order": 10,
       "file": "0010-ios-pty-eperm-pipe-fallback.patch",
-      "sha256": "29992217d5675a094caa142ed2e62837eccb656c3a8f6644fe9d1feab6a32c8f",
+      "sha256": "9e6d7831bf4ed97440eaa25e8ef2ebd680a57f8f75e3998f2d10bd4cba117f4a",
       "title": "Fallback denied iOS RootHide PTY launches to pipes",
       "purpose": "Keep tty-requested unified exec usable when iOS 18 RootHide/DEB rejects openpty with EPERM, without globally disabling PTY support.",
       "source_files": [
@@ -184,7 +184,7 @@
     {
       "order": 11,
       "file": "0011-ios-unified-exec-fd-pressure.patch",
-      "sha256": "ea0ce63281e163c162eec06aaef913beca610ea408c0a4a0e4b17a76cace9c9f",
+      "sha256": "49406696a2e1755f431edfc2debf6a65250dc5b6fdec5c6fff949dda22f15ce2",
       "title": "Reclaim exited unified exec sessions before iOS spawn",
       "purpose": "Prevent iOS EMFILE failures by releasing file descriptors held by older exited Unified Exec sessions before creating the next process, while retaining recent completed sessions for final-output polling.",
       "source_files": [
