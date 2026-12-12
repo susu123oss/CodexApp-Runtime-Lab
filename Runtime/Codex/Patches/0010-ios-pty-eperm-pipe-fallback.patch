@@ -1,11 +1,7 @@
 diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 --- a/codex-rs/utils/pty/src/pty.rs
 +++ b/codex-rs/utils/pty/src/pty.rs
-@@ -146,25 +146,56 @@ pub async fn spawn_process(
-     if program.is_empty() {
-         anyhow::bail!("missing program for PTY spawn");
-     }
-+
+@@ -144,0 +145,13 @@
 +    #[cfg(target_os = "ios")]
 +    let pipe_arg0 = arg0
 +        .as_ref()
@@ -18,20 +14,11 @@ diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 +                == Some(OsStr::new("roothide"))
 +            && std::env::var_os("CA_RUNTIME_INSTALL_CHANNEL").as_deref()
 +                == Some(OsStr::new("deb"));
-     // portable-pty silently substitutes HOME when cwd is missing. Let the OS
-     // enter the requested directory as part of spawning the child.
-     #[cfg(unix)]
-     {
++
+@@ -149 +162 @@
 -        spawn_process_unix(
 +        let result = spawn_process_unix(
-             program,
-             args,
-             cwd,
-             env,
-             arg0.as_deref(),
-             size,
-             inherited_fds,
-         )
+@@ -158 +171,19 @@
 -        .await
 +        .await;
 +        #[cfg(target_os = "ios")]
@@ -52,11 +39,3 @@ diff --git a/codex-rs/utils/pty/src/pty.rs b/codex-rs/utils/pty/src/pty.rs
 +            .await;
 +        }
 +        result
-     }
-     #[cfg(not(unix))]
-     {
-         let _ = inherited_fds;
-         let program = arg0.as_deref().map(OsStr::new).unwrap_or(program);
-         spawn_process_portable(program, args, cwd, env, size).await
-     }
- }
