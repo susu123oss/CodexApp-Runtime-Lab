@@ -3,8 +3,8 @@
   "failure_count": 0,
   "heartbeat_at": "2026-11-21T07:10:11Z",
   "last_attempt_at": "2026-12-13T13:29:48Z",
-  "last_result": "pending",
-  "retry_after": "2026-12-14T13:29:48Z",
+  "last_result": "success",
+  "retry_after": null,
   "schema": 1,
-  "status": "attempting"
+  "status": "published"
 }
