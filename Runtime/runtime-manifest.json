@@ -8,21 +8,21 @@
   ],
   "runtimes": {
     "codex": {
-      "archive_sha256": "1936113a422bc334329f06dc7177c7b2e3b93639f984f89c7284a7f4c7ececf9",
-      "candidate_tag": "codex-candidate-v0.177.4-20475fcd009a",
-      "archive_url": "https://github.com/susu123oss/CodexApp-Runtime-Lab/releases/download/runtime-codex-v0.177.4-0/wiki.qaq.codex_0.177.4-0_iphoneos-arm64.deb",
-      "asset_name": "wiki.qaq.codex_0.177.4-0_iphoneos-arm64.deb",
+      "archive_sha256": "397057934a044ad2ed251bed70f8c9d93cabf6c809a03a4e18ac7de715c8ec01",
+      "candidate_tag": "codex-candidate-v0.177.4-61df6794d59d",
+      "archive_url": "https://github.com/susu123oss/CodexApp-Runtime-Lab/releases/download/runtime-codex-v0.177.4-1/wiki.qaq.codex_0.177.4-1_iphoneos-arm64.deb",
+      "asset_name": "wiki.qaq.codex_0.177.4-1_iphoneos-arm64.deb",
       "display_name": "Codex · 实验室版",
-      "download_size": 114355584,
+      "download_size": 114385386,
       "group": "core",
       "handler": "codex",
       "minimum_ios": "15.0",
       "optional": false,
       "order": 10,
-      "release_tag": "runtime-codex-v0.177.4-0",
+      "release_tag": "runtime-codex-v0.177.4-1",
       "runtime_format": 1,
       "summary": "实验室 Codex CLI 与 Code Mode Host；需用户手动选择通道并确认安装。",
-      "version": "v0.177.4-0"
+      "version": "v0.177.4-1"
     }
   }
 }
