@@ -184,14 +184,21 @@
     {
       "order": 11,
       "file": "0011-ios-unified-exec-fd-pressure.patch",
-      "sha256": "15663d91f1276732a47fb19cc5a2bf73ae773de5894ed53196e1a2adb526192a",
+      "sha256": "2691c927b342ab1ea95bf5c91eda5592900adbd352498d330b8cb8370226abdd",
       "title": "Reclaim exited unified exec sessions before iOS spawn",
-      "purpose": "Prevent iOS EMFILE failures by releasing file descriptors held by older exited Unified Exec sessions before creating the next process, while retaining recent completed sessions for final-output polling.",
+      "purpose": "Prevent iOS EMFILE failures by releasing stdin, PTY master, and I/O helper descriptors as soon as an exited Unified Exec session finishes output draining, and reclaiming older exited sessions before creating the next process.",
       "source_files": [
+        "codex-rs/core/src/unified_exec/async_watcher.rs",
+        "codex-rs/core/src/unified_exec/process.rs",
         "codex-rs/core/src/unified_exec/process_manager.rs",
-        "codex-rs/core/src/unified_exec/process_manager_tests.rs"
+        "codex-rs/core/src/unified_exec/process_manager_tests.rs",
+        "codex-rs/utils/pty/src/process.rs"
       ],
       "symbols": [
+        "ProcessHandle::release_io_handles",
+        "ProcessHandle::terminate",
+        "UnifiedExecProcess::release_exited_local_io_handles",
+        "exit_watcher",
         "UnifiedExecProcessManager::exec_command_inner",
         "reclaim_exited_processes_before_spawn",
         "prune_exited_processes_for_fd_pressure",
@@ -199,7 +206,7 @@
       ],
       "environments": ["ios", "trollstore", "rootless", "roothide", "runtime", "unified_exec"],
       "depends_on": [5, 6],
-      "notes": "iOS-only pre-spawn cleanup retains the eight most recent exited sessions, never evicts live sessions, and respects the per-process interaction lock. Non-iOS behavior and the upstream total process cap remain unchanged."
+      "notes": "Releases kernel pipe/PTY file descriptors immediately after post-exit output draining while preserving in-memory output buffers for trailing write_stdin polls, and retains at most the eight most recent exited session entries on iOS."
     }
   ],
   "related_non_cli_patches": [

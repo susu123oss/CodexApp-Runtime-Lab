@@ -1,23 +1,55 @@
+diff --git a/codex-rs/core/src/unified_exec/async_watcher.rs b/codex-rs/core/src/unified_exec/async_watcher.rs
+--- a/codex-rs/core/src/unified_exec/async_watcher.rs
++++ b/codex-rs/core/src/unified_exec/async_watcher.rs
+@@ -216,6 +216,8 @@ pub(crate) fn exit_watcher(
+             )
+             .await;
+         }
++        #[cfg(target_os = "ios")]
++        process.release_exited_local_io_handles();
+     }
+ }
+ 
+diff --git a/codex-rs/core/src/unified_exec/process.rs b/codex-rs/core/src/unified_exec/process.rs
+--- a/codex-rs/core/src/unified_exec/process.rs
++++ b/codex-rs/core/src/unified_exec/process.rs
+@@ -272,6 +272,16 @@ impl UnifiedExecProcess {
+         }
+     }
+ 
++    #[cfg(target_os = "ios")]
++    pub(super) fn release_exited_local_io_handles(&self) {
++        if !self.has_exited() {
++            return;
++        }
++        if let ProcessHandle::Local(process_handle) = &self.process_handle {
++            process_handle.release_io_handles();
++        }
++    }
++
+     pub(super) fn terminate(&self) {
+         match &self.process_handle {
+             ProcessHandle::Local(process_handle) => process_handle.terminate(),
 diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/src/unified_exec/process_manager.rs
 --- a/codex-rs/core/src/unified_exec/process_manager.rs
 +++ b/codex-rs/core/src/unified_exec/process_manager.rs
-@@ -102,6 +102,15 @@ const UNIFIED_EXEC_ENV: [(&str, &str); 10] = [
+@@ -101,6 +101,14 @@ const UNIFIED_EXEC_ENV: [(&str, &str); 10] = [
      ("GH_PAGER", "cat"),
      ("CODEX_CI", "1"),
  ];
 +
 +// iOS has a much tighter per-process file-descriptor budget than desktop hosts.
 +// Unified Exec intentionally retains exited sessions so a later write_stdin can
-+// collect their final output, but every retained local session can also keep
-+// stdin/pipe/PTY descriptors alive. Keep a small recent tail and reclaim older
-+// exited sessions *before* spawning the next command so EMFILE cannot prevent
-+// the normal post-spawn pruning path from running.
++// collect their final output from memory, so release kernel I/O descriptors as
++// soon as output draining settles and reclaim older exited sessions *before*
++// spawning the next command.
 +#[cfg(target_os = "ios")]
 +const IOS_MAX_RETAINED_EXITED_UNIFIED_EXEC_PROCESSES: usize = 8;
  const NETWORK_ACCESS_DENIED_MESSAGE: &str =
      "Network access was denied by the Codex sandbox network proxy.";
  const LATE_NETWORK_DENIAL_GRACE_PERIOD: Duration = Duration::from_millis(100);
-@@ -569,4 +569,7 @@
+@@ -568,6 +576,9 @@ impl UnifiedExecProcessManager {
+             ExecMode::Resumable { publishing } => (None, Some(publishing)),
              ExecMode::OneShot(completion) => (Some(completion), None),
          };
 +        #[cfg(target_os = "ios")]
@@ -25,20 +57,35 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/s
 +
          let prepared = &request.prepared;
          let command = &prepared.resolved.command;
-@@ -1726,6 +1738,68 @@ impl UnifiedExecProcessManager {
+         let cwd = prepared.cwd.clone();
+@@ -1838,6 +1849,82 @@ impl UnifiedExecProcessManager {
          }
      }
  
 +    #[cfg(target_os = "ios")]
 +    async fn reclaim_exited_processes_before_spawn(&self) {
-+        let removed = {
++        let (removed, settled_retained) = {
 +            let mut store = self.process_store.lock().await;
-+            Self::prune_exited_processes_for_fd_pressure(
++            let removed = Self::prune_exited_processes_for_fd_pressure(
 +                &mut store,
 +                IOS_MAX_RETAINED_EXITED_UNIFIED_EXEC_PROCESSES,
-+            )
++            );
++            let mut settled_retained = Vec::new();
++            for entry in store.processes.values() {
++                if entry.process.has_exited()
++                    && entry.process.output_handles().output_closed.is_cancelled()
++                {
++                    settled_retained.push(Arc::clone(&entry.process));
++                }
++            }
++            (removed, settled_retained)
 +        };
 +
++        for process in settled_retained {
++            if let Ok(_interaction_guard) = process.interaction_lock().try_lock_owned() {
++                process.release_exited_local_io_handles();
++            }
++        }
 +        for entry in removed {
 +            unregister_network_approval_for_entry(&entry);
 +            entry.process.terminate();
@@ -97,7 +144,7 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/s
 diff --git a/codex-rs/core/src/unified_exec/process_manager_tests.rs b/codex-rs/core/src/unified_exec/process_manager_tests.rs
 --- a/codex-rs/core/src/unified_exec/process_manager_tests.rs
 +++ b/codex-rs/core/src/unified_exec/process_manager_tests.rs
-@@ -593,6 +593,88 @@ fn pruning_protects_recent_processes_even_if_exited() {
+@@ -874,6 +874,88 @@ fn pruning_protects_recent_processes_even_if_exited() {
      assert_eq!(candidate, Some(1));
  }
  
@@ -149,7 +196,7 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager_tests.rs b/codex-rs/
 +                environment_id: codex_exec_server::LOCAL_ENVIRONMENT_ID.to_string(),
 +                permissions: super::super::TerminalPermissions::for_launch(
 +                    turn.initial_environments
-+                        .primary()
++                        .resolve_env(/*target*/ None)
 +                        .expect("turn environment"),
 +                    &turn,
 +                    super::super::TerminalSandboxSource::Native,
@@ -186,3 +233,42 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager_tests.rs b/codex-rs/
  #[cfg(unix)]
  #[tokio::test]
  async fn pruning_does_not_evict_live_process_while_exited_process_is_finalizing() {
+diff --git a/codex-rs/utils/pty/src/process.rs b/codex-rs/utils/pty/src/process.rs
+--- a/codex-rs/utils/pty/src/process.rs
++++ b/codex-rs/utils/pty/src/process.rs
+@@ -272,9 +272,10 @@ impl ProcessHandle {
+         drop(self.graceful_termination.acquire().await);
+     }
+ 
+-    /// Attempts to kill the child and abort I/O helper tasks.
+-    pub fn terminate(&self) {
+-        self.request_terminate();
++    /// Release stdin, background I/O helper tasks, and local PTY master
++    /// descriptors while keeping recorded exit metadata readable.
++    pub fn release_io_handles(&self) {
++        self.close_stdin();
+ 
+         for reader in [&self.stdout_reader, &self.stderr_reader]
+             .into_iter()
+@@ -287,6 +288,21 @@ impl ProcessHandle {
+         {
+             handle.abort();
+         }
++        if self.has_exited()
++            && let Ok(mut h) = self.wait_handle.lock()
++            && let Some(handle) = h.take()
++        {
++            drop(handle);
++        }
++        if let Ok(mut pty_handles) = self._pty_handles.lock() {
++            pty_handles.take();
++        }
++    }
++
++    /// Attempts to kill the child and abort I/O helper tasks.
++    pub fn terminate(&self) {
++        self.request_terminate();
++        self.release_io_handles();
+         if let Ok(mut h) = self.wait_handle.lock()
+             && let Some(handle) = h.take()
+         {
