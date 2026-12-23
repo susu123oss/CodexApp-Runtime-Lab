@@ -1,32 +1,15 @@
-name: Codex Laboratory Runtime
+name: Codex Lab Repair Validation 0.180.0
 
 on:
-  workflow_dispatch:
-    inputs:
-      force:
-        description: "即使当前 candidate 已发布，也强制重新构建并递增 Lab revision"
-        required: false
-        default: false
-        type: boolean
   push:
     branches:
-      - main
-    paths:
-      - ".github/workflows/codex-runtime-candidate.yml"
-      - "Runtime/Codex/Patches/**"
-      - "Runtime/Recipes/codex.json"
-      - "ThirdParty/bash/codex-posix-spawn.patch"
-      - "scripts/codex-candidate-plan.py"
-      - "scripts/codex-upstream-notes.py"
-      - "scripts/codex-patchset.py"
-      - "scripts/publish-codex-runtime.py"
-      - "scripts/publish-codex-lab.py"
+      - verify/lab-v0.180.0-process-store
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: codex-runtime-laboratory
+  group: codex-lab-isolated-v0180-repair
   cancel-in-progress: false
 
 jobs:
@@ -48,6 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify canonical patchset
         run: python3 scripts/codex-patchset.py verify
@@ -57,6 +41,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/codex-candidate-plan.py --github-output "$GITHUB_OUTPUT"
+
+      - name: Verify pinned repair candidate
+        env:
+          VERIFIED_VERSION: ${{ steps.plan.outputs.version }}
+          VERIFIED_SHA: ${{ steps.plan.outputs.upstream_sha }}
+        run: |
+          test "$VERIFIED_VERSION" = "0.180.0"
+          test "$VERIFIED_SHA" = "cc8ab2ea5654c15673ca3095fee461c88429a0c3"
 
       - name: Resolve immutable Laboratory revision
         id: lab
@@ -148,7 +140,7 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
 
   build:
-    name: Build and publish Laboratory Runtime
+    name: Build and verify iOS runtime without publication
     needs: plan
     if: needs.plan.outputs.should_build == 'true'
     runs-on: macos-26
@@ -169,6 +161,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Select newest Xcode
         id: xcode
@@ -271,92 +264,22 @@ jobs:
             --packaging-root "$PACKAGING_ROOT" \
             --output-root "$CANDIDATE_ROOT/runtime"
 
-      - name: Generate optional upstream CLI change log
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          output="$CANDIDATE_ROOT/upstream-changelog.zh-CN.md"
-          if ! python3 -m py_compile scripts/codex-upstream-notes.py scripts/publish-codex-lab.py scripts/codex-candidate-plan.py; then
-            echo "::warning::Optional changelog syntax check failed; using English fallback."
-          fi
-          if ! python3 scripts/codex-upstream-notes.py --self-test; then
-            echo "::warning::Optional changelog self-test failed; using English fallback."
-          fi
-          if ! python3 scripts/codex-upstream-notes.py \
-            --tag "$UPSTREAM_TAG" \
-            --sha "$UPSTREAM_SHA" \
-            --manifest Runtime/runtime-manifest.json \
-            --patch-manifest Runtime/Codex/Patches/manifest.json \
-            --output "$output"; then
-            echo "::warning::Optional changelog generation failed; publishing with English fallback."
-            cat >"$output" <<EOF
-          ## Upstream Codex CLI changelog
-
-          - Upstream release: $UPSTREAM_TAG
-          - Upstream commit: $UPSTREAM_SHA
-          - The optional localized changelog was unavailable; the build and release remain valid.
-          EOF
-          fi
-
-      - name: Build Laboratory notes
+      - name: Verify isolated package and checksum
         run: |
           set -euo pipefail
-          output="$CANDIDATE_ROOT/runtime/$RUNTIME_VERSION"
-          deb="$output/wiki.qaq.codex_${RUNTIME_VERSION}_iphoneos-arm64.deb"
-          test -s "$deb"
-          test -s "$output/SHA256SUMS"
-          test -s "$CANDIDATE_ROOT/upstream-changelog.zh-CN.md"
-          {
-            echo "# CodexApp 实验室版 v${RUNTIME_VERSION}"
-            echo
-            echo "## 实验室构建信息"
-            echo
-            echo "- 上游官方标签：\`$UPSTREAM_TAG\`"
-            echo "- 上游提交：\`$UPSTREAM_SHA\`"
-            echo "- 实验室 Candidate：\`$CANDIDATE_TAG\`"
-            echo "- 补丁集摘要：\`$PATCH_DIGEST\`"
-            echo "- 最低 iOS 版本：\`${{ steps.pins.outputs.min_ios }}\`"
-            echo
-            cat "$CANDIDATE_ROOT/upstream-changelog.zh-CN.md"
-            echo
-            echo "## 通道说明"
-            echo
-            echo "本版本仅属于 CodexApp 实验室预发布通道，不会修改稳定版仓库，也不会自动向普通用户推送或安装。请在 App 中主动选择实验室通道并确认安装。"
-          } >"$CANDIDATE_ROOT/release-notes.md"
+          cd "$CANDIDATE_ROOT/runtime/$RUNTIME_VERSION"
+          shasum -a 256 -c SHA256SUMS
+          file "$PACKAGING_ROOT/build/ios-arm64/payload/codex" "$PACKAGING_ROOT/build/ios-arm64/payload/codex-code-mode-host"
+          echo "Isolated verification only; no release or catalog update." >>"$GITHUB_STEP_SUMMARY"
 
-      - name: Upload workflow artifact
+      - name: Upload validation artifact only
         uses: actions/upload-artifact@v4
         with:
-          name: codex-laboratory-v${{ needs.plan.outputs.runtime_version }}
+          name: isolated-codex-validation-${{ needs.plan.outputs.runtime_version }}
           compression-level: 0
+          retention-days: 3
           if-no-files-found: error
           path: |
             ${{ github.workspace }}/.candidate/runtime/${{ needs.plan.outputs.runtime_version }}/wiki.qaq.codex_${{ needs.plan.outputs.runtime_version }}_iphoneos-arm64.deb
             ${{ github.workspace }}/.candidate/runtime/${{ needs.plan.outputs.runtime_version }}/SHA256SUMS
             ${{ github.workspace }}/.candidate/candidate-audit.txt
-            ${{ github.workspace }}/.candidate/release-notes.md
-
-      - name: Publish Laboratory prerelease and catalog
-        env:
-          CODEX_LAB_RELEASE_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          output="$CANDIDATE_ROOT/runtime/$RUNTIME_VERSION"
-          python3 scripts/publish-codex-lab.py \
-            --candidate-tag "$CANDIDATE_TAG" \
-            --deb "$output/wiki.qaq.codex_${RUNTIME_VERSION}_iphoneos-arm64.deb" \
-            --sums "$output/SHA256SUMS" \
-            --release-notes "$CANDIDATE_ROOT/release-notes.md"
-
-      - name: Publication summary
-        run: |
-          {
-            echo "### Laboratory Runtime published"
-            echo
-            echo "- release: \`runtime-codex-v${RUNTIME_VERSION}\`"
-            echo "- candidate: \`$CANDIDATE_TAG\`"
-            echo "- Lab catalog updated: **YES**"
-            echo "- Stable catalog modified: **NO**"
-            echo "- automatic customer install: **NO**"
-          } >>"$GITHUB_STEP_SUMMARY"
