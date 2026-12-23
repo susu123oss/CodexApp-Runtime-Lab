@@ -33,7 +33,7 @@ diff --git a/codex-rs/core/src/unified_exec/process.rs b/codex-rs/core/src/unifi
 diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/src/unified_exec/process_manager.rs
 --- a/codex-rs/core/src/unified_exec/process_manager.rs
 +++ b/codex-rs/core/src/unified_exec/process_manager.rs
-@@ -101,6 +101,14 @@ const UNIFIED_EXEC_ENV: [(&str, &str); 10] = [
+@@ -101,6 +101,31 @@ const UNIFIED_EXEC_ENV: [(&str, &str); 10] = [
      ("GH_PAGER", "cat"),
      ("CODEX_CI", "1"),
  ];
@@ -45,10 +45,27 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/s
 +// spawning the next command.
 +#[cfg(target_os = "ios")]
 +const IOS_MAX_RETAINED_EXITED_UNIFIED_EXEC_PROCESSES: usize = 8;
++
++// Upstream 0.180 replaced the old removal method with RAII launch-ID
++// reservations. On earlier sources, inherent method resolution keeps the
++// original removal behavior, including legacy reservation cleanup.
++#[cfg(any(target_os = "ios", test))]
++#[allow(dead_code)]
++trait IosProcessStoreRemoveCompat {
++    fn remove(&mut self, process_id: i32) -> Option<ProcessEntry>;
++}
++
++#[cfg(any(target_os = "ios", test))]
++impl IosProcessStoreRemoveCompat for ProcessStore {
++    fn remove(&mut self, process_id: i32) -> Option<ProcessEntry> {
++        self.processes.remove(&process_id)
++    }
++}
++
  const NETWORK_ACCESS_DENIED_MESSAGE: &str =
      "Network access was denied by the Codex sandbox network proxy.";
  const LATE_NETWORK_DENIAL_GRACE_PERIOD: Duration = Duration::from_millis(100);
-@@ -568,6 +576,9 @@ impl UnifiedExecProcessManager {
+@@ -568,6 +593,9 @@ impl UnifiedExecProcessManager {
              ExecMode::Resumable { publishing } => (None, Some(publishing)),
              ExecMode::OneShot(completion) => (Some(completion), None),
          };
@@ -58,7 +75,7 @@ diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/s
          let prepared = &request.prepared;
          let command = &prepared.resolved.command;
          let cwd = prepared.cwd.clone();
-@@ -1838,6 +1849,82 @@ impl UnifiedExecProcessManager {
+@@ -1838,6 +1866,82 @@ impl UnifiedExecProcessManager {
          }
      }
  

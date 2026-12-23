@@ -184,7 +184,7 @@
     {
       "order": 11,
       "file": "0011-ios-unified-exec-fd-pressure.patch",
-      "sha256": "2691c927b342ab1ea95bf5c91eda5592900adbd352498d330b8cb8370226abdd",
+      "sha256": "53e1694bb4bfb91278302b7e4ac45de66064ee226e8724bc27014e757bcafd3e",
       "title": "Reclaim exited unified exec sessions before iOS spawn",
       "purpose": "Prevent iOS EMFILE failures by releasing stdin, PTY master, and I/O helper descriptors as soon as an exited Unified Exec session finishes output draining, and reclaiming older exited sessions before creating the next process.",
       "source_files": [
@@ -206,7 +206,7 @@
       ],
       "environments": ["ios", "trollstore", "rootless", "roothide", "runtime", "unified_exec"],
       "depends_on": [5, 6],
-      "notes": "Releases kernel pipe/PTY file descriptors immediately after post-exit output draining while preserving in-memory output buffers for trailing write_stdin polls, and retains at most the eight most recent exited session entries on iOS."
+      "notes": "Releases kernel pipe/PTY file descriptors immediately after post-exit output draining while preserving in-memory output buffers for trailing write_stdin polls, and retains at most the eight most recent exited session entries on iOS. On 0.180 and newer compatible sources, the private compatibility trait uses the map removal API; earlier versions retain their inherent removal method and reservation cleanup."
     }
   ],
   "related_non_cli_patches": [
