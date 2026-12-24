@@ -1,10 +1,10 @@
 {
-  "candidate_tag": "codex-candidate-v0.180.0-61df6794d59d",
+  "candidate_tag": "codex-candidate-v0.180.0-1cfde283fc94",
   "failure_count": 0,
   "heartbeat_at": "2026-12-22T06:45:07Z",
-  "last_attempt_at": "2026-12-23T06:02:42Z",
+  "last_attempt_at": "2026-12-24T06:07:45Z",
   "last_result": "pending",
-  "retry_after": "2026-12-24T06:02:42Z",
+  "retry_after": "2026-12-25T06:07:45Z",
   "schema": 1,
   "status": "attempting"
 }
